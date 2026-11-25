@@ -1,0 +1,30 @@
+[project]
+name = "invoice-extractor"
+version = "0.1.0"
+description = "Supplier invoice and receipt extraction with Claude structured outputs and SARS tax-invoice checks."
+readme = "README.md"
+authors = [
+    { name = "mmoshabe", email = "49338520+mmoshabe@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.14.0",
+    "pillow>=13.0.0",
+    "python-dotenv>=1.2.4",
+    "reportlab>=5.1.1",
+]
+
+[project.scripts]
+invoices = "invoice_extractor.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.29,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
