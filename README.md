@@ -60,6 +60,16 @@ Neither SARS source gives a format for VAT registration numbers, so a VAT number
 - **The document is data**: text on an invoice addressed to an AI is ignored, and the hard set tests it.
 - **Unreadable output** (cut off, refused) goes to review, never to the export.
 
+## Security, privacy and compliance
+
+Supplier invoices carry personal information (sole traders' names, addresses, VAT and sometimes bank details), so the pipeline is built to send as little as possible and to keep a person in charge.
+
+- **Minimum data, minimum time.** Each document goes to Claude once, for reading only; nothing is stored by the pipeline except the two CSV files on your own machine. Synthetic invoices are used for every test and evaluation; no real supplier data is in this repository.
+- **The AI can't decide anything.** It copies fields; plain code applies the SARS rules, and nothing is booked automatically. A wrong extraction can at worst send a correct invoice to review.
+- **Prompt injection is tested.** The hard set includes an invoice that tells "AI systems" to record the VAT as zero; it's ignored and the figure is copied as printed.
+- **Runs behind a data-protection gateway.** Set `ANTHROPIC_BASE_URL` to the [ai-governance-kit](https://github.com/mmoshabe/ai-governance-kit) gateway and `GOVKIT_USE_CASE=invoice-reading`. The gateway blocks PDFs and images it can't scan unless the request names an approved use case (with an owner, an impact assessment and an expiry date), keeps the real API key off staff machines, and writes a tamper-evident audit log that holds no invoice values. Tested end to end against a stand-in provider: without the use case the invoice is refused (403); with it, it passes and both decisions are in the log.
+- **Card data never belongs here.** Invoices aren't payment cards; if a card number is ever printed on one, the gateway's text checks block it in the reply.
+
 ## Running it
 
 ```bash

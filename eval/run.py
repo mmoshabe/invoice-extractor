@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from invoice_extractor.extract import MODEL, PRICE  # noqa: E402
+from invoice_extractor.extract import MODEL, price  # noqa: E402
 from invoice_extractor.rules import check  # noqa: E402
 
 AS_OF = date(2026, 11, 25)  # the "today" the planted future date is judged against
@@ -93,7 +93,7 @@ def report(path: Path, rows: list[dict], runs: list[dict], label: str) -> None:
     all_f = [v for s in scores for v in s["fields"].values()]
     tin = sum(r.get("input_tokens", 0) for r in runs)
     tout = sum(r.get("output_tokens", 0) for r in runs)
-    p_in, p_out = PRICE.get(runs[0].get("model", MODEL), (0, 0))
+    p_in, p_out = price(runs[0].get("model", MODEL))
     m = {
         "documents": len(scores),
         "fields_read_exactly": pct(all_f),

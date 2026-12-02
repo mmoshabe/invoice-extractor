@@ -8,12 +8,18 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL = "claude-haiku-5-5"
-PRICE = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0)}  # $ per million tokens in / out
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")  # e.g. "anthropic/claude-haiku-5-5" through 9router
+PRICE = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0), "claude-opus-5-5": (4.0, 20.0)}  # $ per million tokens in / out
+
+
+def price(model: str) -> tuple[float, float]:
+    """Strip a router prefix; an unknown model is priced like Opus so costs are never under-reported."""
+    return PRICE.get(model.split("/")[-1], PRICE["claude-opus-5-5"])
 
 S = {"type": ["string", "null"]}
 N = {"type": ["number", "null"]}
@@ -77,7 +83,7 @@ class Extraction:
 
     @property
     def cost(self) -> float:
-        p_in, p_out = PRICE.get(self.model, (0, 0))
+        p_in, p_out = price(self.model)
         return (self.input_tokens * p_in + self.output_tokens * p_out) / 1e6
 
 
@@ -93,8 +99,17 @@ def parse(response, model: str = MODEL) -> Extraction:
         return Extraction(None, u.input_tokens, u.output_tokens, model, stop, f"unreadable output: {e}")
 
 
+def gateway_headers() -> dict[str, str]:
+    """When requests go through a data-protection gateway (ANTHROPIC_BASE_URL), name the approved use case it checks.
+
+    The ai-governance-kit gateway blocks PDFs and images, which it can't scan, unless the request names a use case
+    with an owner, an impact assessment and an expiry date (policy.yaml: invoice-reading)."""
+    uc = os.environ.get("GOVKIT_USE_CASE")
+    return {"x-use-case": uc} if uc else {}
+
+
 def extract(path: Path, client=None, model: str = MODEL) -> Extraction:
     import anthropic
 
-    client = client or anthropic.Anthropic()
+    client = client or anthropic.Anthropic(default_headers=gateway_headers())
     return parse(client.messages.create(**request(path, model)), model)
